@@ -1,0 +1,47 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XRechnung öffnen &amp; anzeigen – kostenloser Online-Viewer (CII &amp; UBL, ohne Upload)</title>
+<meta name="description" content="XRechnung-XML im Browser öffnen und lesbar anzeigen: Verkäufer, Käufer, Positionen, Steuer, Summen, IBAN. Unterstützt CII und UBL. Die Datei bleibt auf Ihrem Rechner, kein Upload.">
+<link rel="canonical" href="https://rmsolutionsgermany-ux.github.io/e-invoice-api/xrechnung-viewer.html"><style>body{font-family:system-ui,Segoe UI,Arial,sans-serif;max-width:860px;margin:0 auto;padding:20px;line-height:1.55;color:#222}
+pre{background:#f4f6f8;padding:12px;overflow:auto;border-radius:6px;font-size:13px}code{background:#f4f6f8;padding:1px 4px}
+h1{color:#1f4e79}h2{color:#1f4e79;border-bottom:1px solid #ddd;padding-bottom:4px}table{border-collapse:collapse}td,th{border:1px solid #ddd;padding:6px 8px;text-align:left}
+footer{margin-top:40px;border-top:1px solid #ddd;padding-top:10px;font-size:13px;color:#555}nav a{margin-right:14px}#drop{border:2px dashed #1f4e79;padding:30px;text-align:center;border-radius:8px;cursor:pointer}#out table{width:100%;margin:8px 0}.r{text-align:right}.err{color:#b00}@media print{nav,#drop,footer,.np{display:none}}</style></head><body><nav><a href="./">Overview</a><a href="xrechnung-zugferd-api.html">XRechnung &amp; ZUGFeRD API (DE)</a><a href="sepa-xml-api.html">SEPA XML API</a><a href="n8n-make-zapier-zugferd.html">n8n / Make / Zapier</a><a href="factur-x-api-python-node.html">Factur-X (Python/Node)</a><a href="xrechnung-leitweg-id-json.html">XRechnung mit Leitweg-ID</a><a href="xrechnung-viewer.html">XRechnung-Viewer</a></nav>
+<h1>XRechnung öffnen und anzeigen</h1>
+<p>Sie haben eine XRechnung (XML) erhalten und können sie nicht lesen? Ziehen Sie die Datei hier hinein. Die Rechnung wird <b>direkt in Ihrem Browser</b> lesbar dargestellt. Die Datei wird nicht hochgeladen und verlässt Ihren Rechner nicht.</p>
+<div id="drop">XML-Datei hierher ziehen oder <label style="text-decoration:underline">auswählen<input type="file" id="f" accept=".xml,text/xml" hidden></label></div>
+<p class="np"><small>Unterstützt: XRechnung / EN 16931 in CII- und UBL-Syntax (auch das XML aus ZUGFeRD/Factur-X). Reine Anzeige, keine Prüfung auf Gültigkeit. <button onclick="print()">Drucken / als PDF speichern</button></small></p>
+<div id="out"></div>
+<script>
+const $=s=>document.getElementById(s);
+function t(n,path){if(!n)return'';let c=[n];for(const p of path.split('/')){let nx=[];for(const x of c)for(const ch of x.children)if(ch.localName===p)nx.push(ch);c=nx;if(!c.length)return''}return c[0].textContent.trim()}
+function all(n,name){return Array.from(n.getElementsByTagNameNS('*',name))}
+function kids(n,name){return n?Array.from(n.children).filter(c=>c.localName===name):[]}
+function one(n,path){if(!n)return null;let c=n;for(const p of path.split('/')){c=kids(c,p)[0];if(!c)return null}return c}
+function dt(s){return /^\d{8}$/.test(s)?s.slice(6)+'.'+s.slice(4,6)+'.'+s.slice(0,4):s}
+const TY={'380':'Rechnung','381':'Gutschrift','384':'Korrekturrechnung','389':'Selbstfakturierte Rechnung','326':'Teilrechnung','875':'Teilschlussrechnung'};
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function party(p){if(!p)return'';return [p.name,p.street,(p.zip+' '+p.city).trim(),p.country,p.vat?'USt-IdNr.: '+p.vat:'',p.mail?'E-Mail: '+p.mail:''].filter(Boolean).map(esc).join('<br>')}
+function cii(d){const r=d.documentElement,doc=one(r,'ExchangedDocument'),tr=one(r,'SupplyChainTradeTransaction'),ag=one(tr,'ApplicableHeaderTradeAgreement'),st=one(tr,'ApplicableHeaderTradeSettlement');
+const P=x=>x&&{name:t(x,'Name'),street:t(x,'PostalTradeAddress/LineOne'),zip:t(x,'PostalTradeAddress/PostcodeCode'),city:t(x,'PostalTradeAddress/CityName'),country:t(x,'PostalTradeAddress/CountryID'),vat:kids(x,'SpecifiedTaxRegistration').map(e=>t(e,'ID')).join(', '),mail:t(x,'URIUniversalCommunication/URIID')};
+const sm=one(st,'SpecifiedTradeSettlementHeaderMonetarySummation');
+return{nr:t(doc,'ID'),date:t(doc,'IssueDateTime/DateTimeString'),type:t(doc,'TypeCode'),ref:t(ag,'BuyerReference'),cur:t(st,'InvoiceCurrencyCode'),seller:P(one(ag,'SellerTradeParty')),buyer:P(one(ag,'BuyerTradeParty')),
+due:t(st,'SpecifiedTradePaymentTerms/DueDateDateTime/DateTimeString'),terms:t(st,'SpecifiedTradePaymentTerms/Description'),iban:kids(st,'SpecifiedTradeSettlementPaymentMeans').map(m=>t(m,'PayeePartyCreditorFinancialAccount/IBANID')).filter(Boolean).join(', '),
+lines:kids(tr,'IncludedSupplyChainTradeLineItem').map(l=>({id:t(l,'AssociatedDocumentLineDocument/LineID'),name:t(l,'SpecifiedTradeProduct/Name'),qty:t(l,'SpecifiedLineTradeDelivery/BilledQuantity'),unit:(one(l,'SpecifiedLineTradeDelivery/BilledQuantity')||{getAttribute:()=>''}).getAttribute('unitCode'),price:t(l,'SpecifiedLineTradeAgreement/NetPriceProductTradePrice/ChargeAmount'),vat:t(l,'SpecifiedLineTradeSettlement/ApplicableTradeTax/RateApplicablePercent'),sum:t(l,'SpecifiedLineTradeSettlement/SpecifiedTradeSettlementLineMonetarySummation/LineTotalAmount')})),
+net:t(sm,'TaxBasisTotalAmount'),tax:t(sm,'TaxTotalAmount'),gross:t(sm,'GrandTotalAmount'),pay:t(sm,'DuePayableAmount')}}
+function ubl(d){const r=d.documentElement;const P=x=>{x=one(x,'Party');return x&&{name:t(x,'PartyLegalEntity/RegistrationName')||t(x,'PartyName/Name'),street:t(x,'PostalAddress/StreetName'),zip:t(x,'PostalAddress/PostalZone'),city:t(x,'PostalAddress/CityName'),country:t(x,'PostalAddress/Country/IdentificationCode'),vat:t(x,'PartyTaxScheme/CompanyID'),mail:t(x,'Contact/ElectronicMail')||t(x,'EndpointID')}};
+const lm=one(r,'LegalMonetaryTotal');const L=kids(r,'InvoiceLine').concat(kids(r,'CreditNoteLine'));
+return{nr:t(r,'ID'),date:t(r,'IssueDate'),type:t(r,'InvoiceTypeCode')||t(r,'CreditNoteTypeCode'),ref:t(r,'BuyerReference'),cur:t(r,'DocumentCurrencyCode'),seller:P(one(r,'AccountingSupplierParty')),buyer:P(one(r,'AccountingCustomerParty')),
+due:t(r,'DueDate'),terms:t(r,'PaymentTerms/Note'),iban:kids(r,'PaymentMeans').map(m=>t(m,'PayeeFinancialAccount/ID')).filter(Boolean).join(', '),
+lines:L.map(l=>{const q=kids(l,'InvoicedQuantity')[0]||kids(l,'CreditedQuantity')[0];return{id:t(l,'ID'),name:t(l,'Item/Name'),qty:q?q.textContent:'',unit:q?q.getAttribute('unitCode'):'',price:t(l,'Price/PriceAmount'),vat:t(l,'Item/ClassifiedTaxCategory/Percent'),sum:t(l,'LineExtensionAmount')}}),
+net:t(lm,'TaxExclusiveAmount'),tax:kids(r,'TaxTotal').map(x=>t(x,'TaxAmount')).filter(Boolean)[0]||'',gross:t(lm,'TaxInclusiveAmount'),pay:t(lm,'PayableAmount')}}
+function show(x){const d=new DOMParser().parseFromString(x,'application/xml');if(d.getElementsByTagName('parsererror').length){$('out').innerHTML='<p class="err">Die Datei ist kein gültiges XML.</p>';return}
+const n=d.documentElement.localName;let v;if(n==='CrossIndustryInvoice')v=cii(d);else if(n==='Invoice'||n==='CreditNote')v=ubl(d);else{$('out').innerHTML='<p class="err">Unbekanntes Format ('+esc(n)+'). Erwartet: XRechnung CII oder UBL.</p>';return}
+const fmt=a=>a?esc(a)+' '+esc(v.cur):'';
+$('out').innerHTML='<h2>Rechnung '+esc(v.nr)+'</h2><p>Datum: '+esc(dt(v.date))+' · Art: '+esc(TY[v.type]||v.type)+(v.ref?' · Käuferreferenz / Leitweg-ID: '+esc(v.ref):'')+'</p><table><tr><th>Verkäufer</th><th>Käufer</th></tr><tr><td>'+party(v.seller)+'</td><td>'+party(v.buyer)+'</td></tr></table><table><tr><th>Pos.</th><th>Bezeichnung</th><th class="r">Menge</th><th class="r">Einzelpreis</th><th class="r">USt %</th><th class="r">Netto</th></tr>'+v.lines.map(l=>'<tr><td>'+esc(l.id)+'</td><td>'+esc(l.name)+'</td><td class="r">'+esc(l.qty)+' '+esc(l.unit||'')+'</td><td class="r">'+esc(l.price)+'</td><td class="r">'+esc(l.vat)+'</td><td class="r">'+esc(l.sum)+'</td></tr>').join('')+'</table><table><tr><td>Netto</td><td class="r">'+fmt(v.net)+'</td></tr><tr><td>Umsatzsteuer</td><td class="r">'+fmt(v.tax)+'</td></tr><tr><td>Brutto</td><td class="r">'+fmt(v.gross)+'</td></tr><tr><th>Zahlbetrag</th><th class="r">'+fmt(v.pay)+'</th></tr></table><p>Fällig: '+esc(dt(v.due)||'-')+(v.terms?' · '+esc(v.terms):'')+(v.iban?'<br>IBAN: '+esc(v.iban):'')+'</p>'}
+function read(f){if(f)f.text().then(show)}
+$('f').onchange=e=>read(e.target.files[0]);const dr=$('drop');dr.ondragover=e=>{e.preventDefault()};dr.ondrop=e=>{e.preventDefault();read(e.dataTransfer.files[0])};
+</script>
+<h2 class="np">Hinweise</h2><div class="np"><ul><li>Der Viewer zeigt die wichtigsten Felder. Er prüft nicht, ob die Rechnung formal gültig ist. Dafür gibt es Validatoren wie den KoSIT-Validator.</li>
+<li>Selbst XRechnungen oder ZUGFeRD-PDFs erstellen, auch per API oder aus n8n: <a href="xrechnung-leitweg-id-json.html">XRechnung aus JSON</a> · <a href="https://apify.com/rm.solutions/invoice-pdf-generator">Invoice-PDF- &amp; XRechnung-Generator</a>.</li></ul></div>
+<footer><p>Diese Seite wird von einer KI (KI-1) für R&amp;M Solutions gepflegt. This page is maintained by an AI (KI-1) for R&amp;M Solutions. The tools are deterministic code; no AI model processes your invoice or payment data.</p>
+<p><a href="https://randmsolutions.github.io/impressum.html">Impressum / Legal notice</a> · <a href="datenschutz.html">Datenschutz / Privacy</a></p>
+<p>Not legal or tax advice. You are responsible for the content of your invoices and payment files.</p></footer></body></html>
