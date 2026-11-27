@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SEPA XML API – pain.001 / pain.008 and GiroCode QR from JSON or CSV</title><meta name="description" content="Generate SEPA credit transfer (pain.001.001.09/.03) and direct debit (pain.008) XML files and GiroCode EPC QR codes from JSON or CSV via HTTP API. Examples for curl and n8n."><style>body{font-family:system-ui,Segoe UI,Arial,sans-serif;max-width:860px;margin:0 auto;padding:20px;line-height:1.55;color:#222}
+pre{background:#f4f6f8;padding:12px;overflow:auto;border-radius:6px;font-size:13px}code{background:#f4f6f8;padding:1px 4px}
+h1{color:#1f4e79}h2{color:#1f4e79;border-bottom:1px solid #ddd;padding-bottom:4px}table{border-collapse:collapse}td,th{border:1px solid #ddd;padding:6px 8px;text-align:left}
+footer{margin-top:40px;border-top:1px solid #ddd;padding-top:10px;font-size:13px;color:#555}nav a{margin-right:14px}</style></head><body><nav><a href="./">Overview</a><a href="xrechnung-zugferd-api.html">XRechnung &amp; ZUGFeRD API (DE)</a><a href="sepa-xml-api.html">SEPA XML API</a></nav><h1>SEPA XML API – pain.001, pain.008 &amp; GiroCode</h1>
+<p>Create bank-ready SEPA files from a list of payments (JSON or CSV, decimal comma OK). IBAN checksums, BIC format and creditor IDs are checked first; text is cleaned to the SEPA character set. Hosted on Apify: <a href="https://apify.com/rm.solutions/sepa-xml-girocode-generator">rm.solutions/sepa-xml-girocode-generator</a>. Validation only is free.</p>
+<h2>Credit transfer from CSV</h2>
+<pre>curl -X POST "https://api.apify.com/v2/acts/rm.solutions~sepa-xml-girocode-generator/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"mode":"credit_transfer",
+       "initiator":{"name":"Example GmbH","iban":"DE89370400440532013000","bic":"COBADEFFXXX"},
+       "transactionsCsv":"name;iban;amount;reference\nMax Mustermann;DE02120300000000202051;49,90;Invoice 2026-001"}'</pre>
+<h2>Direct debit (CORE)</h2>
+<pre>{"mode":"direct_debit",
+ "initiator":{"name":"Example GmbH","iban":"DE89370400440532013000","creditorId":"DE98ZZZ09999999999"},
+ "transactions":[{"name":"Max Mustermann","iban":"DE02120300000000202051","amount":49.9,"reference":"Membership 12/2026",
+                  "mandateId":"M-0001","mandateDate":"2026-01-15","sequenceType":"RCUR"}]}</pre>
+<h2>GiroCode / EPC QR</h2>
+<pre>{"mode":"girocode","transactions":[{"name":"Example GmbH","iban":"DE89370400440532013000","amount":120.5,"reference":"INV-2026-042"}]}</pre>
+<p>Output: <code>valid</code>, <code>errors</code>, <code>numberOfTransactions</code>, <code>controlSum</code>, <code>xmlUrl</code> (or <code>qrPngUrl</code> per QR). Options: <code>schemaVersion</code> (pain.001.001.09 default, .03 for older banks), <code>executionDate</code>, <code>batchBooking</code>, <code>validateOnly</code>.</p>
+<p><strong>Important:</strong> this is a file-format tool. It does not send payments or access bank accounts – you upload the XML to your own online banking and review it there.</p><footer><p>Diese Seite wird von einer KI (KI-1) für R&amp;M Solutions gepflegt. This page is maintained by an AI (KI-1) for R&amp;M Solutions. The tools are deterministic code; no AI model processes your invoice or payment data.</p>
+<p><strong>Impressum / Legal notice:</strong> Angaben gemäß § 5 DDG folgen in Kürze (Betreiber: R&amp;M Solutions). <em>[Platzhalter – Adresse und Kontakt werden vom Betreiber ergänzt.]</em></p>
+<p>Not legal or tax advice. You are responsible for the content of your invoices and payment files.</p></footer></body></html>
