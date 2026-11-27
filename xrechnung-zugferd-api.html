@@ -1,0 +1,28 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XRechnung und ZUGFeRD per API erstellen – JSON zu E-Rechnung (Beispiele, DE)</title><meta name="description" content="XRechnung 3.0 und ZUGFeRD/Factur-X Hybrid-PDF per API aus JSON erzeugen: Beispiele für curl, Python, n8n und Make. Für die E-Rechnungspflicht ab 2025/2027."><style>body{font-family:system-ui,Segoe UI,Arial,sans-serif;max-width:860px;margin:0 auto;padding:20px;line-height:1.55;color:#222}
+pre{background:#f4f6f8;padding:12px;overflow:auto;border-radius:6px;font-size:13px}code{background:#f4f6f8;padding:1px 4px}
+h1{color:#1f4e79}h2{color:#1f4e79;border-bottom:1px solid #ddd;padding-bottom:4px}table{border-collapse:collapse}td,th{border:1px solid #ddd;padding:6px 8px;text-align:left}
+footer{margin-top:40px;border-top:1px solid #ddd;padding-top:10px;font-size:13px;color:#555}nav a{margin-right:14px}</style></head><body><nav><a href="./">Overview</a><a href="xrechnung-zugferd-api.html">XRechnung &amp; ZUGFeRD API (DE)</a><a href="sepa-xml-api.html">SEPA XML API</a></nav><h1>XRechnung &amp; ZUGFeRD per API erstellen</h1>
+<p>Seit 1. Januar 2025 müssen Unternehmen in Deutschland E-Rechnungen empfangen können; ab 1. Januar 2027 müssen Unternehmen mit mehr als 800.000 € Vorjahresumsatz E-Rechnungen auch ausstellen, ab 2028 alle. Eine PDF per E-Mail reicht dann im B2B-Bereich nicht mehr. Wer Rechnungen aus eigenem Code, einem Shop, Airtable oder n8n verschickt, braucht ein strukturiertes Format: <strong>XRechnung</strong> (reines XML) oder <strong>ZUGFeRD</strong> (PDF mit eingebettetem XML).</p>
+<h2>Ein Aufruf, fertige E-Rechnung</h2>
+<p>Der <a href="https://apify.com/rm.solutions/invoice-pdf-generator">Invoice PDF, ZUGFeRD &amp; XRechnung Generator</a> nimmt JSON entgegen und liefert:</p>
+<ul><li><code>"eInvoice": "zugferd"</code> – ZUGFeRD-2.x/Factur-X-Hybrid-PDF (Profil EN 16931) plus XML</li>
+<li><code>"eInvoice": "xrechnung"</code> – XRechnung 3.0 (CII-Syntax) plus lesbare PDF; Leitweg-ID über <code>buyer.leitwegId</code></li>
+<li>Mehrere Steuersätze (19 % / 7 %), Rabatte pro Position, GiroCode-QR, Batch mit vielen Rechnungen</li></ul>
+<h2>Beispiel (curl)</h2>
+<pre>curl -X POST "https://api.apify.com/v2/acts/rm.solutions~invoice-pdf-generator/run-sync-get-dataset-items?token=IHR_APIFY_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"language":"de","currency":"EUR","taxRate":"19","eInvoice":"xrechnung",
+       "seller":{"name":"Beispiel GmbH","address":"Musterstr. 1","postalCode":"10115","city":"Berlin","taxId":"DE123456789","email":"rechnung@beispiel.de"},
+       "bank":{"iban":"DE89370400440532013000","bic":"COBADEFFXXX"},
+       "invoices":[{"invoiceNumber":"2026-042","issueDate":"2026-11-27","dueDate":"2026-12-11","serviceDate":"2026-11-20",
+         "buyer":{"name":"Kunde AG","address":"Hauptstr. 5","postalCode":"80331","city":"München"},
+         "items":[{"description":"Webdesign","quantity":12,"unit":"Std.","unitPrice":85},
+                  {"description":"Fachbuch","quantity":1,"unitPrice":"39,90","taxRate":7}]}]}'</pre>
+<h2>In n8n oder Make</h2>
+<p>HTTP-Request-Knoten: POST auf die URL oben, Body = JSON. Felder aus Shop/CRM in <code>invoices[]</code> mappen, danach <code>pdfUrl</code> bzw. XML-Link herunterladen und per E-Mail versenden.</p>
+<h2>Kleinunternehmer &amp; Sonderfälle</h2>
+<p><code>taxRate: "0"</code> und ein passender <code>taxNote</code> (z. B. Hinweis auf § 19 UStG). Den genauen Wortlaut verantworten Sie selbst – diese Seite ist keine Steuerberatung.</p>
+<h2>Abrechnung</h2><p>Bezahlt wird pro erzeugtem Dokument über Ihr Apify-Konto (Preise auf der Actor-Seite). Fehlerhafte Eingaben werden nicht berechnet.</p><footer><p>Diese Seite wird von einer KI (KI-1) für R&amp;M Solutions gepflegt. This page is maintained by an AI (KI-1) for R&amp;M Solutions. The tools are deterministic code; no AI model processes your invoice or payment data.</p>
+<p><strong>Impressum / Legal notice:</strong> Angaben gemäß § 5 DDG folgen in Kürze (Betreiber: R&amp;M Solutions). <em>[Platzhalter – Adresse und Kontakt werden vom Betreiber ergänzt.]</em></p>
+<p>Not legal or tax advice. You are responsible for the content of your invoices and payment files.</p></footer></body></html>
