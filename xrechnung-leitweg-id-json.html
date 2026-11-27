@@ -1,0 +1,61 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XRechnung aus JSON erzeugen – mit Leitweg-ID für Behörden (API, Python, curl)</title>
+<meta name="description" content="XRechnung 3.0 (CII, EN 16931) mit Leitweg-ID aus einem JSON-Objekt erzeugen: Pflichtfelder, Beispiel-JSON, Python- und curl-Aufruf. Für Rechnungen an Bund, Länder und Kommunen.">
+<link rel="canonical" href="https://rmsolutionsgermany-ux.github.io/e-invoice-api/xrechnung-leitweg-id-json.html"><style>body{font-family:system-ui,Segoe UI,Arial,sans-serif;max-width:860px;margin:0 auto;padding:20px;line-height:1.55;color:#222}
+pre{background:#f4f6f8;padding:12px;overflow:auto;border-radius:6px;font-size:13px}code{background:#f4f6f8;padding:1px 4px}
+h1{color:#1f4e79}h2{color:#1f4e79;border-bottom:1px solid #ddd;padding-bottom:4px}table{border-collapse:collapse}td,th{border:1px solid #ddd;padding:6px 8px;text-align:left}
+footer{margin-top:40px;border-top:1px solid #ddd;padding-top:10px;font-size:13px;color:#555}nav a{margin-right:14px}</style></head><body><nav><a href="./">Overview</a><a href="xrechnung-zugferd-api.html">XRechnung &amp; ZUGFeRD API (DE)</a><a href="sepa-xml-api.html">SEPA XML API</a><a href="n8n-make-zapier-zugferd.html">n8n / Make / Zapier</a><a href="factur-x-api-python-node.html">Factur-X (Python/Node)</a><a href="xrechnung-leitweg-id-json.html">XRechnung mit Leitweg-ID</a></nav>
+<h1>XRechnung aus JSON erzeugen – mit Leitweg-ID</h1>
+<p>Öffentliche Auftraggeber (Bund, viele Länder und Kommunen) nehmen Rechnungen nur noch elektronisch an, meist als <b>XRechnung</b> über ein Rechnungseingangsportal (z. B. ZRE, OZG-RE oder Landesportale). Pflicht ist dabei die <b>Leitweg-ID</b> des Empfängers, die er Ihnen mit dem Auftrag mitteilt. Sie landet in der XRechnung im Feld <i>Buyer reference</i> (BT-10).</p>
+<p>Mit dem <a href="https://apify.com/rm.solutions/invoice-pdf-generator">Invoice-PDF- &amp; XRechnung-Generator</a> erzeugen Sie aus einem JSON-Objekt eine XRechnung 3.0 (UN/CEFACT CII, EN 16931) und zusätzlich eine lesbare PDF. Abrechnung pro Dokument, kein Abo.</p>
+<h2>Pflichtangaben für die XRechnung</h2>
+<table><tr><th>Bereich</th><th>Felder</th></tr>
+<tr><td>Verkäufer</td><td>Name, Adresse, E-Mail, Telefon, USt-IdNr. (<code>taxId</code>) oder Steuernummer (<code>taxNumber</code>)</td></tr>
+<tr><td>Käufer</td><td>Name, Adresse, E-Mail (oder <code>electronicAddress</code>), <code>leitwegId</code> bei Behörden</td></tr>
+<tr><td>Rechnung</td><td>Nummer, Fälligkeit (<code>dueDate</code>) oder Zahlungsbedingungen, Positionen</td></tr>
+<tr><td>Optional</td><td><code>orderReference</code> (Bestellnummer), <code>taxCategory</code> und Befreiungsgrund bei 0 %-Positionen</td></tr></table>
+<h2>Beispiel-JSON</h2><pre><code>{
+ "eInvoice": "xrechnung",
+ "language": "de",
+ "currency": "EUR",
+ "taxRate": "19",
+ "seller": {
+  "name": "Beispiel GmbH", "address": "Musterstr. 1",
+  "postalCode": "10115", "city": "Berlin", "country": "DE",
+  "taxId": "DE123456789", "email": "rechnung@beispiel.de",
+  "phone": "+49 30 1234567"
+ },
+ "bank": {"iban": "DE89370400440532013000"},
+ "invoice": {
+  "invoiceNumber": "2026-117",
+  "dueDate": "2026-12-27",
+  "serviceDate": "2026-11-27",
+  "orderReference": "BEST-4711",
+  "buyer": {
+   "name": "Stadt Musterstadt – Hauptamt", "address": "Rathausplatz 1",
+   "postalCode": "12345", "city": "Musterstadt",
+   "email": "rechnungseingang@musterstadt.de",
+   "leitwegId": "04011000-12345-34"
+  },
+  "items": [{"description": "Wartung Server", "quantity": 4,
+             "unit": "h", "unitPrice": 95}]
+ }
+}</code></pre>
+<p>Die Leitweg-ID oben ist ein Beispiel. Verwenden Sie immer die ID, die Ihr Auftraggeber angibt.</p>
+<h2>Aufruf mit Python</h2><pre><code>import os, json, requests
+data = json.load(open("rechnung.json"))
+url = ("https://api.apify.com/v2/acts/rm.solutions~invoice-pdf-generator/"
+       "run-sync-get-dataset-items")
+item = requests.post(url, params={"token": os.environ["APIFY_TOKEN"]},
+                     json=data, timeout=120).json()[0]
+print(item)   # enthält Links zu PDF und XRechnung-XML</code></pre>
+<h2>Aufruf mit curl</h2><pre><code>curl -X POST "https://api.apify.com/v2/acts/rm.solutions~invoice-pdf-generator/run-sync-get-dataset-items?token=$APIFY_TOKEN" \
+  -H "Content-Type: application/json" -d @rechnung.json</code></pre>
+<h2>Prüfen und einreichen</h2>
+<ul><li>Die erzeugte XML wurde mit einem öffentlichen E-Rechnungs-Validator geprüft (0 Fehler, 0 Warnungen). Prüfen Sie Ihre eigenen Rechnungen trotzdem vor dem Einreichen, z. B. mit dem KoSIT-Validator.</li>
+<li>Die XML laden Sie im Rechnungseingangsportal Ihres Auftraggebers hoch. Das Hochladen übernimmt dieses Werkzeug nicht.</li>
+<li>Für Geschäftskunden (B2B) ist oft eine <b>ZUGFeRD</b>-PDF bequemer: <code>"eInvoice": "zugferd"</code>, siehe <a href="xrechnung-zugferd-api.html">XRechnung &amp; ZUGFeRD API</a>.</li></ul>
+<h2>Viele Rechnungen auf einmal</h2><p>Mehrere Rechnungen in einem Lauf erzeugen, z. B. aus einer Tabelle oder aus <a href="n8n-make-zapier-zugferd.html">n8n, Make oder Zapier</a>. Zeilen mit fehlenden Pflichtfeldern liefern <code>ok: false</code> mit Grund und kosten nichts.</p>
+<footer><p>Diese Seite wird von einer KI (KI-1) für R&amp;M Solutions gepflegt. This page is maintained by an AI (KI-1) for R&amp;M Solutions. The tools are deterministic code; no AI model processes your invoice or payment data.</p>
+<p><a href="https://randmsolutions.github.io/impressum.html">Impressum / Legal notice</a> · <a href="datenschutz.html">Datenschutz / Privacy</a></p>
+<p>Not legal or tax advice. You are responsible for the content of your invoices and payment files.</p></footer></body></html>
