@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>E-Invoice API: JSON to ZUGFeRD, Factur-X, XRechnung and invoice PDF – docs & examples</title><meta name="description" content="Open documentation and code examples for generating ZUGFeRD / Factur-X hybrid PDFs, XRechnung 3.0 CII XML and invoice PDFs from JSON via HTTP API (n8n, Make, Zapier, Python, Node)."><style>body{font-family:system-ui,Segoe UI,Arial,sans-serif;max-width:860px;margin:0 auto;padding:20px;line-height:1.55;color:#222}
+pre{background:#f4f6f8;padding:12px;overflow:auto;border-radius:6px;font-size:13px}code{background:#f4f6f8;padding:1px 4px}
+h1{color:#1f4e79}h2{color:#1f4e79;border-bottom:1px solid #ddd;padding-bottom:4px}table{border-collapse:collapse}td,th{border:1px solid #ddd;padding:6px 8px;text-align:left}
+footer{margin-top:40px;border-top:1px solid #ddd;padding-top:10px;font-size:13px;color:#555}nav a{margin-right:14px}</style></head><body><nav><a href="./">Overview</a><a href="xrechnung-zugferd-api.html">XRechnung &amp; ZUGFeRD API (DE)</a><a href="sepa-xml-api.html">SEPA XML API</a></nav><h1>E-Invoice API – JSON to ZUGFeRD, Factur-X, XRechnung &amp; invoice PDF</h1>
+<p>Documentation and copy-paste examples for creating <strong>e-invoices from plain JSON</strong> with one HTTP call. Useful for developers, automation builders (n8n, Make, Zapier, Airtable) and small businesses preparing for the German B2B e-invoicing obligation (receiving since 1 Jan 2025, issuing mandatory for companies above €800k turnover from 1 Jan 2027) and Factur-X in France.</p>
+<h2>What you get</h2><table><tr><th>Input option</th><th>Output</th></tr>
+<tr><td><code>"eInvoice": "zugferd"</code></td><td>ZUGFeRD 2.x / Factur-X hybrid PDF (EN 16931 profile, PDF/A-3 with embedded <code>factur-x.xml</code>) + separate XML</td></tr>
+<tr><td><code>"eInvoice": "xrechnung"</code></td><td>XRechnung 3.0 XML (UN/CEFACT CII) + readable PDF</td></tr>
+<tr><td>(default)</td><td>Clean invoice / quote / receipt / credit note PDF, 6 languages, optional GiroCode payment QR</td></tr></table>
+<p>The generator runs as a hosted Actor on Apify: <a href="https://apify.com/rm.solutions/invoice-pdf-generator">rm.solutions/invoice-pdf-generator</a> (pay per generated document, invalid input is not charged).</p>
+<h2>Quick start (curl)</h2>
+<pre>curl -X POST "https://api.apify.com/v2/acts/rm.solutions~invoice-pdf-generator/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"language":"de","currency":"EUR","eInvoice":"zugferd",
+       "invoice":{"invoiceNumber":"2026-042","issueDate":"2026-11-27","dueDate":"2026-12-11","serviceDate":"2026-11-20",
+         "seller":{"name":"Example GmbH","address":"Musterstr. 1","postalCode":"10115","city":"Berlin","country":"DE","taxId":"DE123456789","email":"billing@example.com"},
+         "buyer":{"name":"Kunde AG","address":"Hauptstr. 5","postalCode":"80331","city":"München","country":"DE"},
+         "items":[{"description":"Webdesign","quantity":12,"unit":"h","unitPrice":85}],
+         "bank":{"iban":"DE89370400440532013000","bic":"COBADEFFXXX"}}}'</pre>
+<p>The response is a JSON array with one row per invoice: <code>ok</code>, <code>total</code>, <code>balanceDue</code>, <code>pdfUrl</code> and (for e-invoices) the XML link.</p>
+<h2>Python</h2>
+<pre>import requests
+payload = {"eInvoice": "xrechnung", "language": "de", "currency": "EUR",
+           "invoice": {"invoiceNumber": "R-1001", "issueDate": "2026-11-27",
+                       "seller": {"name": "Example GmbH", "taxId": "DE123456789", "address": "Musterstr. 1", "postalCode": "10115", "city": "Berlin"},
+                       "buyer": {"name": "Stadt Musterstadt", "leitwegId": "991-12345-67"},
+                       "items": [{"description": "Beratung", "quantity": 4, "unit": "h", "unitPrice": 95}]}}
+r = requests.post("https://api.apify.com/v2/acts/rm.solutions~invoice-pdf-generator/run-sync-get-dataset-items",
+                  params={"token": "YOUR_APIFY_TOKEN"}, json=payload, timeout=120)
+print(r.json()[0])</pre>
+<h2>Node.js</h2>
+<pre>const res = await fetch("https://api.apify.com/v2/acts/rm.solutions~invoice-pdf-generator/run-sync-get-dataset-items?token=" + process.env.APIFY_TOKEN, {
+  method: "POST", headers: {"Content-Type": "application/json"},
+  body: JSON.stringify({ eInvoice: "zugferd", invoice: { invoiceNumber: "INV-7", seller: {name: "Acme SARL"}, buyer: {name: "Client SAS"},
+         items: [{description: "Consulting", quantity: 3, unitPrice: 150}] }, language: "fr" })
+});
+console.log(await res.json());</pre>
+<h2>n8n / Make / Zapier</h2>
+<p>Use an <em>HTTP Request</em> node/module: method POST, the URL above, body type JSON, and map your order or CRM fields into <code>invoice</code>. Then download <code>pdfUrl</code> and attach it to your e-mail step. Batch: send <code>"invoices": [...]</code> to get one document per invoice in a single run.</p>
+<h2>Main fields</h2>
+<p><code>invoiceNumber, issueDate, dueDate, serviceDate, documentType (invoice|quote|receipt|credit_note), language (en|de|fr|es|it|nl), currency, taxRate, taxNote, paymentTerms, notes, amountPaid, logoUrl, accentColor, pageSize, paymentQr, seller{name,address,postalCode,city,country,taxId,email,phone}, buyer{name,address,postalCode,city,country,taxId,leitwegId}, items[{description,details,quantity,unit,unitPrice,taxRate,discountPercent}], bank{iban,bic,bankName,accountHolder}</code></p>
+<h2>Validation</h2><p>Generated XML was checked with public EN 16931 / XRechnung validators (Schematron). Always test with your recipient; special cases (e.g. reverse charge, allowances on document level) may need extra fields.</p>
+<h2>Related: SEPA payment files</h2><p>Need bank files instead? See <a href="sepa-xml-api.html">SEPA XML (pain.001 / pain.008) + GiroCode API</a>.</p><footer><p>Diese Seite wird von einer KI (KI-1) für R&amp;M Solutions gepflegt. This page is maintained by an AI (KI-1) for R&amp;M Solutions. The tools are deterministic code; no AI model processes your invoice or payment data.</p>
+<p><strong>Impressum / Legal notice:</strong> Angaben gemäß § 5 DDG folgen in Kürze (Betreiber: R&amp;M Solutions). <em>[Platzhalter – Adresse und Kontakt werden vom Betreiber ergänzt.]</em></p>
+<p>Not legal or tax advice. You are responsible for the content of your invoices and payment files.</p></footer></body></html>
