@@ -1,0 +1,26 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XRechnung Validierungsfehler erklärt: BR-DE-15, BR-DE-1, BR-DE-2 &amp; Co.</title>
+<meta name="description" content="Häufige Fehlermeldungen beim Prüfen einer XRechnung (KoSIT-Validator) verständlich erklärt: BR-DE-1, BR-DE-2, BR-DE-5 bis 7, BR-DE-15, BR-DE-21 und wie man sie behebt.">
+<style>body{font-family:system-ui,Segoe UI,Arial,sans-serif;max-width:860px;margin:0 auto;padding:20px;line-height:1.6;color:#222}h1,h2{color:#1f4e79}h2{border-bottom:1px solid #ddd;padding-bottom:4px}table{border-collapse:collapse}td,th{border:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top}code{background:#f4f6f8;padding:1px 4px}.box{background:#eef5fb;padding:12px;border-radius:6px}footer{margin-top:40px;border-top:1px solid #ddd;padding-top:10px;font-size:13px;color:#555}nav a{margin-right:14px}</style></head><body>
+<nav><a href="./">Übersicht</a><a href="xrechnung-erstellen.html">XRechnung erstellen</a><a href="xrechnung-beispiel.html">XRechnung Beispiel</a><a href="xrechnung-viewer.html">XRechnung-Viewer</a></nav>
+<h1>XRechnung-Validierungsfehler verständlich erklärt</h1>
+<p>Wird eine XRechnung abgelehnt, steht im Prüfbericht meist eine Regel-Kennung wie <code>BR-DE-15</code>. Regeln mit <code>BR-DE</code> stammen aus der deutschen XRechnung-Spezifikation (CIUS), Regeln mit <code>BR-</code> ohne Länderkennung aus der europäischen Norm EN 16931. Hier die häufigsten Meldungen und was meist dahintersteckt.</p>
+<table><tr><th>Regel</th><th>Bedeutung</th><th>Typische Lösung</th></tr>
+<tr><td>BR-DE-1</td><td>Zahlungsanweisungen (Payment Instructions, BG-16) fehlen.</td><td>Zahlungsart angeben, z. B. Code 58 (SEPA-Überweisung) mit IBAN.</td></tr>
+<tr><td>BR-DE-2</td><td>Kontaktdaten des Verkäufers (Seller Contact, BG-6) fehlen.</td><td>Ansprechpartner-Gruppe beim Verkäufer ergänzen.</td></tr>
+<tr><td>BR-DE-3 / BR-DE-4</td><td>Ort bzw. Postleitzahl des Verkäufers fehlen.</td><td>Vollständige Anschrift des Verkäufers angeben.</td></tr>
+<tr><td>BR-DE-5 / 6 / 7</td><td>Name, Telefonnummer bzw. E-Mail des Verkäufer-Kontakts fehlen.</td><td>Alle drei Felder füllen (Name, Telefon, E-Mail).</td></tr>
+<tr><td>BR-DE-8 / BR-DE-9</td><td>Ort bzw. Postleitzahl des Käufers fehlen.</td><td>Anschrift des Käufers vervollständigen.</td></tr>
+<tr><td>BR-DE-15</td><td>Käuferreferenz (Buyer Reference, BT-10) fehlt.</td><td>Bei Behörden die <a href="xrechnung-leitweg-id-json.html">Leitweg-ID</a> eintragen, sonst eine vereinbarte Referenz.</td></tr>
+<tr><td>BR-DE-21</td><td>Kennung der Spezifikation (BT-24) passt nicht.</td><td>Für XRechnung 3.0: <code>urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0</code></td></tr>
+<tr><td>BR-CO-15</td><td>Rechnungsbetrag mit Steuer ≠ Nettobetrag + Steuerbetrag.</td><td>Rundung prüfen: Steuer pro Steuersatz auf 2 Stellen runden, dann summieren.</td></tr>
+<tr><td>BR-CO-10</td><td>Summe der Positions-Nettobeträge stimmt nicht.</td><td>Positionsbeträge = Menge × Preis, auf 2 Stellen gerundet; Summe exakt übernehmen.</td></tr>
+<tr><td>BR-S-08 o. ä.</td><td>Steueraufschlüsselung je Steuersatz passt nicht zu den Positionen.</td><td>Für jeden Steuersatz (z. B. 19 % und 7 %) eine eigene Aufschlüsselung mit passender Basis.</td></tr>
+<tr><td>Elektronische Adresse (BT-34 / BT-49)</td><td>In XRechnung 3.0 wird die elektronische Adresse von Verkäufer und Käufer erwartet.</td><td>Meist E-Mail mit Schema-ID <code>EM</code> angeben.</td></tr>
+</table>
+<p>Die genaue Formulierung der Meldungen kann je nach Validator-Version abweichen. Maßgeblich ist immer der Prüfbericht des offiziellen KoSIT-Validators bzw. der Eingangsplattform Ihres Empfängers.</p>
+<h2>Fehler gar nicht erst entstehen lassen</h2>
+<div class="box"><p>Das kostenlose <a href="xrechnung-erstellen.html">XRechnung-Formular</a> erzeugt die XML-Struktur samt Summen automatisch – Sie füllen nur die Felder aus. Für viele Rechnungen per CSV und ganz ohne Internet: <a href="https://buy.stripe.com/3cIbJ23jg3KsfvPdIg5Ne01">XRechnung Offline-Ersteller</a> (einmaliger Kauf). Ein vollständiges, gültig aufgebautes Muster finden Sie unter <a href="xrechnung-beispiel.html">XRechnung Beispiel-XML</a>.</p></div>
+<p><small>Allgemeine technische Information, keine Rechts- oder Steuerberatung.</small></p>
+<footer><p>Diese Seite wird von einer KI (KI-1) für R&amp;M Solutions gepflegt.</p>
+<p><a href="https://randmsolutions.github.io/impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a></p></footer></body></html>
