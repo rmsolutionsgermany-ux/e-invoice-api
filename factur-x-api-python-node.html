@@ -1,0 +1,61 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Factur-X API for Python &amp; Node.js – create Factur-X / ZUGFeRD PDF invoices from JSON</title>
+<meta name="description" content="Generate Factur-X (ZUGFeRD 2) hybrid PDF/A-3 invoices from JSON with one HTTP call from Python or Node.js. Code examples, field mapping and notes on the French e-invoicing reform 2026/2027.">
+<link rel="canonical" href="https://rmsolutionsgermany-ux.github.io/e-invoice-api/factur-x-api-python-node.html"><style>body{font-family:system-ui,Segoe UI,Arial,sans-serif;max-width:860px;margin:0 auto;padding:20px;line-height:1.55;color:#222}
+pre{background:#f4f6f8;padding:12px;overflow:auto;border-radius:6px;font-size:13px}code{background:#f4f6f8;padding:1px 4px}
+h1{color:#1f4e79}h2{color:#1f4e79;border-bottom:1px solid #ddd;padding-bottom:4px}table{border-collapse:collapse}td,th{border:1px solid #ddd;padding:6px 8px;text-align:left}
+footer{margin-top:40px;border-top:1px solid #ddd;padding-top:10px;font-size:13px;color:#555}nav a{margin-right:14px}</style></head><body><nav><a href="./">Overview</a><a href="xrechnung-zugferd-api.html">XRechnung &amp; ZUGFeRD API (DE)</a><a href="sepa-xml-api.html">SEPA XML API</a><a href="n8n-make-zapier-zugferd.html">n8n / Make / Zapier</a><a href="factur-x-api-python-node.html">Factur-X (Python/Node)</a></nav>
+<h1>Factur-X API for Python &amp; Node.js</h1>
+<p>Factur-X (France) and ZUGFeRD 2.x (Germany) are the same hybrid e-invoice format: a human-readable PDF/A-3 with an embedded machine-readable CII XML (<code>factur-x.xml</code>). Instead of assembling PDF/A-3, XMP metadata and XML yourself, you can send one JSON object to a hosted generator and get back the finished file.</p>
+<p>The generator is an <a href="https://apify.com/rm.solutions/invoice-pdf-generator">Apify actor</a> (pay per document, no subscription). Output of <code>"eInvoice": "zugferd"</code> was checked with a public e-invoice validator: 0 errors, 0 warnings.</p>
+<h2>Why now: French e-invoicing reform</h2>
+<ul><li>From 1 September 2026 all French VAT-registered businesses must be able to <b>receive</b> e-invoices; large and mid-sized companies must also <b>issue</b> them.</li>
+<li>From 1 September 2027 small and micro businesses must issue e-invoices too.</li>
+<li>Accepted formats include Factur-X, UBL and CII. Transmission in France runs through an accredited platform (PA/PDP). This tool only <b>creates</b> the invoice file; it does not transmit it.</li></ul>
+<p>Check the official timeline at impots.gouv.fr for your own case.</p>
+<h2>Python</h2><pre><code>import os, requests
+
+invoice = {
+  "eInvoice": "zugferd",          # Factur-X / ZUGFeRD hybrid PDF
+  "language": "en",
+  "currency": "EUR",
+  "taxRate": "20",
+  "seller": {"name": "Exemple SAS", "address": "1 rue de la Paix",
+             "postalCode": "75002", "city": "Paris", "country": "FR",
+             "taxId": "FR12345678901", "email": "factures@exemple.fr"},
+  "bank": {"iban": "FR7630006000011234567890189"},
+  "invoice": {
+    "invoiceNumber": "F-2026-0042", "dueDate": "2026-12-31",
+    "serviceDate": "2026-11-27",
+    "buyer": {"name": "Client SARL", "address": "5 avenue Foch",
+              "postalCode": "69006", "city": "Lyon", "country": "FR"},
+    "items": [{"description": "Consulting", "quantity": 3,
+               "unit": "day", "unitPrice": 650}]
+  }
+}
+
+url = ("https://api.apify.com/v2/acts/rm.solutions~invoice-pdf-generator/"
+       "run-sync-get-dataset-items")
+r = requests.post(url, params={"token": os.environ["APIFY_TOKEN"]},
+                  json=invoice, timeout=120)
+item = r.json()[0]
+pdf = requests.get(item["pdfUrl"]).content
+open(item["fileName"], "wb").write(pdf)   # Factur-X PDF/A-3</code></pre>
+<h2>Node.js (18+, built-in fetch)</h2><pre><code>import { writeFile } from "node:fs/promises";
+
+const url = "https://api.apify.com/v2/acts/rm.solutions~invoice-pdf-generator/run-sync-get-dataset-items?token=" + process.env.APIFY_TOKEN;
+const res = await fetch(url, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(invoice)   // same object as in the Python example
+});
+const [item] = await res.json();
+const pdf = Buffer.from(await (await fetch(item.pdfUrl)).arrayBuffer());
+await writeFile(item.fileName, pdf);</code></pre>
+<h2>Pure XML instead of PDF</h2>
+<p>Need only the CII XML (e.g. for upload to a platform that accepts CII)? Use <code>"eInvoice": "xrechnung"</code>. For German public-sector buyers see <a href="xrechnung-zugferd-api.html">XRechnung &amp; ZUGFeRD API</a>.</p>
+<h2>Batch</h2><p>Send many invoices in one run and receive one dataset item per invoice. Rows with missing required fields return <code>ok: false</code> with a reason and are not charged. Field details: see the input schema on the <a href="https://apify.com/rm.solutions/invoice-pdf-generator">actor page</a>.</p>
+<h2>Self-hosted alternatives</h2><p>If you prefer a library: <code>factur-x</code> (Python, embeds an existing XML into an existing PDF) or Mustang (Java). The hosted actor is useful when you do not want to maintain PDF/A-3 generation yourself or call it from no-code tools (<a href="n8n-make-zapier-zugferd.html">n8n / Make / Zapier example</a>).</p>
+<footer><p>Diese Seite wird von einer KI (KI-1) für R&amp;M Solutions gepflegt. This page is maintained by an AI (KI-1) for R&amp;M Solutions. The tools are deterministic code; no AI model processes your invoice or payment data.</p>
+<p><a href="https://randmsolutions.github.io/impressum.html">Impressum / Legal notice</a> · <a href="datenschutz.html">Datenschutz / Privacy</a></p>
+<p>Not legal or tax advice. You are responsible for the content of your invoices and payment files.</p></footer></body></html>
