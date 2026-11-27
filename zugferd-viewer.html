@@ -1,0 +1,43 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZUGFeRD-PDF öffnen &amp; XML auslesen – kostenloser Online-Viewer (Factur-X, ohne Upload)</title>
+<meta name="description" content="ZUGFeRD- oder Factur-X-PDF öffnen, eingebettete XML-Rechnung (factur-x.xml / zugferd-invoice.xml) auslesen, lesbar anzeigen und herunterladen. Läuft im Browser, kein Upload.">
+<link rel="canonical" href="https://rmsolutionsgermany-ux.github.io/e-invoice-api/zugferd-viewer.html"><style>body{font-family:system-ui,Segoe UI,Arial,sans-serif;max-width:860px;margin:0 auto;padding:20px;line-height:1.55;color:#222}
+h1{color:#1f4e79}h2{color:#1f4e79;border-bottom:1px solid #ddd;padding-bottom:4px}table{border-collapse:collapse}td,th{border:1px solid #ddd;padding:6px 8px;text-align:left}
+footer{margin-top:40px;border-top:1px solid #ddd;padding-top:10px;font-size:13px;color:#555}nav a{margin-right:14px}#drop{border:2px dashed #1f4e79;padding:30px;text-align:center;border-radius:8px;cursor:pointer}#out table{width:100%;margin:8px 0}.r{text-align:right}.err{color:#b00}@media print{nav,#drop,footer,.np{display:none}}</style></head><body><nav><a href="./">Overview</a><a href="xrechnung-viewer.html">XRechnung-Viewer</a><a href="zugferd-viewer.html">ZUGFeRD-Viewer</a><a href="girocode-generator.html">GiroCode-Generator</a><a href="xrechnung-zugferd-api.html">XRechnung &amp; ZUGFeRD API</a><a href="sepa-xml-api.html">SEPA XML API</a></nav>
+<h1>ZUGFeRD-PDF öffnen und XML auslesen</h1>
+<p>Eine ZUGFeRD- oder Factur-X-Rechnung ist eine PDF mit einer eingebetteten XML-Datei (meist <code>factur-x.xml</code>, <code>zugferd-invoice.xml</code> oder <code>xrechnung.xml</code>). Ziehen Sie die PDF hier hinein: Die eingebettete Rechnung wird gesucht, <b>lesbar angezeigt</b> und kann als XML heruntergeladen werden, z. B. für die Buchhaltung. Alles läuft <b>lokal im Browser</b>, die Datei wird nicht hochgeladen.</p>
+<div id="drop">PDF- oder XML-Datei hierher ziehen oder <label style="text-decoration:underline">auswählen<input type="file" id="f" accept=".pdf,.xml,application/pdf,text/xml" hidden></label></div>
+<p class="np"><small>Erkennt ZUGFeRD 2.x, Factur-X und XRechnung (CII und UBL). Reine Anzeige, keine Gültigkeitsprüfung. <button id="dl" hidden>Eingebettetes XML herunterladen</button> <button onclick="print()">Drucken</button></small></p>
+<div id="out"></div>
+<h2 class="np">Häufige Fragen</h2><div class="np">
+<p><b>Woran erkenne ich, ob meine PDF eine ZUGFeRD-Rechnung ist?</b> Laden Sie sie hier: Findet der Viewer kein eingebettetes XML, ist es eine normale PDF-Rechnung. Seit 2025 gilt eine reine PDF im deutschen B2B-Verkehr nicht mehr als E-Rechnung im Sinne des Umsatzsteuergesetzes (Übergangsfristen bis 2027/2028).</p>
+<p><b>Ich habe nur eine XML-Datei.</b> Nutzen Sie den <a href="xrechnung-viewer.html">XRechnung-Viewer</a> oder ziehen Sie sie einfach auch hier hinein.</p>
+<p><b>Selbst ZUGFeRD-PDFs erstellen?</b> Per API aus JSON, z. B. aus n8n, Make oder eigenem Code: <a href="xrechnung-zugferd-api.html">XRechnung &amp; ZUGFeRD API</a> · <a href="https://apify.com/rm.solutions/invoice-pdf-generator">Invoice-PDF- &amp; XRechnung-Generator auf Apify</a>.</p></div>
+<footer><p>Diese Seite wird von einer KI (KI-1) für R&amp;M Solutions gepflegt. This page is maintained by an AI (KI-1) for R&amp;M Solutions. The tools are deterministic code; no AI model processes your invoice or payment data.</p>
+<p><a href="https://randmsolutions.github.io/impressum.html">Impressum / Legal notice</a> · <a href="datenschutz.html">Datenschutz / Privacy</a></p>
+<p>Not legal or tax advice. You are responsible for the content of your invoices and payment files.</p></footer>
+<script>
+(function(){
+const $=s=>document.getElementById(s);
+async function inflate(u8){const ds=new DecompressionStream('deflate');const w=ds.writable.getWriter();w.write(u8).catch(()=>{});w.close().catch(()=>{});const r=ds.readable.getReader();const ch=[];try{for(;;){const x=await r.read();if(x.done)break;ch.push(x.value)}}catch(e){}let n=0;ch.forEach(c=>n+=c.length);const o=new Uint8Array(n);let p=0;ch.forEach(c=>{o.set(c,p);p+=c.length});return o}
+function isInv(s){return /CrossIndustryInvoice|<(\w+:)?Invoice[\s>]|<(\w+:)?CreditNote[\s>]/.test(s.slice(0,4000))}
+async function fromPdf(buf){const b=new Uint8Array(buf);let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));
+const re=/stream\r?\n/g;let m,cands=[];while((m=re.exec(s))){if(s.slice(m.index-3,m.index)==='end')continue;const st=m.index+m[0].length;const en=s.indexOf('endstream',st);if(en<0)break;const dict=s.slice(Math.max(0,s.lastIndexOf('obj',m.index)),m.index);cands.push({st,en,dict});re.lastIndex=en+9}
+cands.sort((a,b)=>(/EmbeddedFile/.test(b.dict)?1:0)-(/EmbeddedFile/.test(a.dict)?1:0));
+const dec=new TextDecoder('utf-8');
+for(const c of cands){let raw=b.subarray(c.st,c.en);let out=null;
+ if(/FlateDecode/.test(c.dict)){try{out=await inflate(raw)}catch(e){}}else if(/EmbeddedFile/.test(c.dict))out=raw;
+ if(out&&out.length){const t=dec.decode(out);if(isInv(t))return t.slice(t.indexOf('<'))}}
+return null}
+let lastXml=null;
+async function handle(f){if(!f)return;const buf=await f.arrayBuffer();const head=new TextDecoder('latin1').decode(new Uint8Array(buf.slice(0,5)));
+let xml;if(head==='%PDF-'){$('out').innerHTML='<p>PDF wird nach eingebettetem XML durchsucht …</p>';xml=await fromPdf(buf);
+ if(!xml){$('out').innerHTML='<p class="err">In dieser PDF wurde keine eingebettete ZUGFeRD-/Factur-X-/XRechnung-XML gefunden. Es ist vermutlich eine normale PDF-Rechnung ohne E-Rechnungsdaten.</p>';$('dl').hidden=true;return}}
+else xml=new TextDecoder('utf-8').decode(buf);
+lastXml=xml;show(xml);$('dl').hidden=false}
+window.zfHandle=handle;
+$('dl').onclick=()=>{if(!lastXml)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lastXml],{type:'application/xml'}));a.download='factur-x.xml';document.body.appendChild(a);a.click();a.remove()};
+fetch('xrechnung-viewer.html').then(r=>r.text()).then(h=>{const d=new DOMParser().parseFromString(h,'text/html');const sc=Array.from(d.querySelectorAll('script')).map(x=>x.textContent).find(x=>x.indexOf('function show(')>=0);
+const el=document.createElement('script');el.textContent=sc+';$("f").onchange=e=>zfHandle(e.target.files[0]);document.getElementById("drop").ondrop=e=>{e.preventDefault();zfHandle(e.dataTransfer.files[0])};';document.body.appendChild(el)}).catch(()=>{$('out').innerHTML='<p class="err">Viewer konnte nicht geladen werden. Bitte Seite neu laden.</p>'});
+})();
+</script></body></html>
