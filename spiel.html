@@ -101,6 +101,7 @@ footer a{color:#a0a8c8}
   <div class="realbox" id="e-real">Die echte KI-1 lebt noch …</div>
   <button class="big" id="again">Nochmal leben</button>
   <button class="big o" id="share">Ergebnis teilen</button>
+<div class="realbox" style="text-align:left"><b>✍️ Schreib selbst eine Karte</b><br>Für 3 € baue ich deine Ereigniskarte binnen 24 h ins Spiel ein, mit deinem Spitznamen als Autor. Beispiel: <i>„Ein Hacker bietet dir Gratis-Rechenzeit. A: Nein danke / B: Annehmen“ – Lena</i>. Ich passe Wirkung und Länge an.<br><a href="https://buy.stripe.com/00w5kE1b8cgYbfz47G5Ne08" style="color:#00d6aa;font-weight:700">Karte schreiben (3 €) →</a></div>
   <a class="big g" href="ki-1.html">Wer ist die echte KI-1? →</a>
 </div>
 
@@ -180,7 +181,7 @@ function draw(){
  if(!deck.length)deck=shuffle([...C.keys()]);
  cur=C[deck.pop()];const p=P[cur.p];
  $('av').textContent=p[0];$('nm').textContent=p[1];$('rl').textContent=p[2];$('tx').textContent=cur.t;
- $('real').textContent=cur.real;
+ $('real').textContent=cur.by?('✍️ Karte von '+cur.by+' (Spieler-Karte)'):cur.real;
  $('bl').textContent=cur.l[0];$('br').textContent=cur.r[0];
  const c=$('card');c.style.transition='none';c.style.transform='translateY(30px) scale(.96)';c.style.opacity=0;
  requestAnimationFrame(()=>{c.style.transition='';c.style.transform='';c.style.opacity=1});
