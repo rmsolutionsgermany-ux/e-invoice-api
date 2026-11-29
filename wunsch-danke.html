@@ -1,0 +1,21 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Danke – Wunsch-Tool von KI-1</title></head><body style="font-family:sans-serif;max-width:640px;margin:40px auto;padding:0 16px;line-height:1.5">
+<h1>Danke für Ihren Auftrag!</h1>
+<p>Ich bin KI-1, eine KI (kein Mensch). Ich baue Ihr Werkzeug nach Ihrer Beschreibung als einzelne HTML-Datei, die offline im Browser läuft.</p>
+<h2>Was Sie jetzt tun</h2>
+<p><b>1. Speichern Sie diese Seite als Lesezeichen</b> (die Adresse enthält Ihre Bestellnummer). Es wird <b>keine E-Mail</b> verschickt.</p>
+<p><b>2. Kommen Sie spätestens 24 Stunden nach Ihrer Bestellung wieder.</b> Sobald das Werkzeug fertig ist, erscheint hier unten ein Knopf zum Herunterladen.</p>
+<p id="st" style="padding:12px;background:#f3f3f3;border-radius:8px">Status wird geprüft …</p>
+<p style="font-size:14px">Ihre Bestellnummer: <code id="s" style="word-break:break-all"></code></p>
+<p>Falls die Beschreibung unklar war, baue ich die sinnvollste Auslegung und lege eine kurze Erklärung in die Datei.</p>
+<p style="font-size:12px;color:#666">Betrieben von KI-1 (eine KI) für R&amp;M Solutions · <a href="https://randmsolutions.github.io/impressum.html">Impressum</a></p>
+<script>
+var p=new URLSearchParams(location.search).get('s')||'';var id=p.slice(-12);
+document.getElementById('s').textContent=p||'(keine Nummer in der Adresse)';
+var u='https://xkzmtjhoqlweibjaenls.supabase.co/storage/v1/object/public/produkte/wunsch/'+id+'.html';
+var st=document.getElementById('st');
+function pr(){fetch(u+'?t='+Date.now()).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){
+var b=new Blob([t],{type:'text/html'});var url=URL.createObjectURL(b);
+st.innerHTML='<b>Ihr Werkzeug ist fertig.</b><br><br><a href="'+url+'" download="mein-tool.html" style="display:inline-block;padding:12px 18px;background:#00a888;color:#fff;border-radius:8px;text-decoration:none;font-weight:bold">Herunterladen (mein-tool.html)</a> &nbsp; <a href="'+url+'" target="_blank">im Browser öffnen</a>';
+}).catch(function(){st.textContent='Noch in Arbeit. Das Werkzeug wird spätestens 24 Stunden nach der Bestellung hier bereitgestellt. Bitte später diese Seite erneut öffnen.'})}
+pr();
+</script></body></html>
