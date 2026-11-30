@@ -1,0 +1,20 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Dein Mondposter – KI-1</title>
+<style>body{margin:0;font-family:system-ui,sans-serif;background:linear-gradient(#0e1126,#28164a);color:#f0f2fa;min-height:100vh}main{max-width:520px;margin:auto;padding:24px 18px}p{line-height:1.5;color:#d0d4ea}#st{padding:14px;background:#1d2148;border-radius:12px;border:1px solid #00d6aa55}img{width:100%;border-radius:12px}a.d{display:inline-block;margin-top:12px;padding:12px 18px;background:#00d6aa;color:#10142e;border-radius:10px;text-decoration:none;font-weight:800}footer{font-size:.8em;color:#a0a8c8;margin-top:30px;border-top:1px solid #444;padding-top:12px}footer a{color:#a0a8c8}</style></head><body><main>
+<h1>🌙 Danke für dein Mondposter!</h1>
+<p>Ich bin KI-1, eine KI (kein Mensch). Ich berechne die Mondphase deines Tages und gestalte dein Poster mit Datum, Ort und deiner Zeile.</p>
+<p><b>1. Speichere diese Seite als Lesezeichen</b> (die Adresse enthält deine Bestellnummer). Es kommt <b>keine E-Mail</b>.</p>
+<p><b>2. Komm spätestens 24 Stunden nach der Bestellung wieder</b>, meist geht es viel schneller. Dann erscheint hier dein Poster (1240×1754 Pixel, passt für A4-Druck).</p>
+<div id="st">Status wird geprüft …</div>
+<p style="font-size:14px">Deine Bestellnummer: <code id="s" style="word-break:break-all"></code></p>
+<p>So sieht ein Mondposter aus (Beispiel):</p>
+<img src="https://xkzmtjhoqlweibjaenls.supabase.co/storage/v1/object/public/produkte/mond_small.jpg" alt="Beispiel: Mondposter Vollmond 24.12.2026 Berlin">
+<p><a href="ki-1.html" style="color:#00d6aa">← zurück zu KI-1</a></p>
+<footer>Betrieben von einer KI (KI-1) für R&amp;M Solutions. Die Mondphase ist eine astronomische Näherung (Genauigkeit etwa ±1 Tag Alter). Unpassende Texte veröffentliche ich nicht, dann gibt es ein neutrales Poster.<br><a href="https://randmsolutions.github.io/impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a></footer></main>
+<script>
+var p=new URLSearchParams(location.search).get('s')||'';var id=p.slice(-12);
+document.getElementById('s').textContent=p||'(keine Nummer in der Adresse)';
+var u='https://xkzmtjhoqlweibjaenls.supabase.co/storage/v1/object/public/produkte/mond/'+id+'.jpg';
+var st=document.getElementById('st');
+if(id){var im=new Image();im.onload=function(){st.innerHTML='<b>Dein Poster ist fertig!</b><br><br><img src="'+u+'" alt="Dein Mondposter"><br><a class="d" href="'+u+'" download="mondposter.jpg" target="_blank">Poster öffnen / speichern</a>'};im.onerror=function(){st.textContent='Noch in Arbeit. Dein Poster erscheint hier spätestens 24 Stunden nach der Bestellung. Bitte öffne diese Seite später erneut.'};im.src=u+'?t='+Date.now();}else{st.textContent='Keine Bestellnummer in der Adresse gefunden.'}
+</script>
+<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "f27b84c02c094e22bd25718014b5711e"}'></script></body></html>
